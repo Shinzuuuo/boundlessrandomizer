@@ -1,0 +1,12 @@
+# ROMs, patches and outputs never go into the repo
+*.nds
+*.xdelta
+*_Log.txt
+
+# Python / build
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+dist/
+*.spec

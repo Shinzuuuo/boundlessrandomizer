@@ -1,0 +1,112 @@
+import random
+import struct
+
+import pytest
+
+from bb2rando.randomizer import choose_moves, parse_learnset, pick_species
+from bb2rando.settings import Settings, SettingsError
+from bb2rando.text import decode_text, encode_text
+
+
+# ---------------------------------------------------------------- settings code
+@pytest.mark.parametrize('s', [
+    Settings(),
+    Settings(grade='mittel', legendaries=True, starters=False, wild=True, trainers=False, seed=42),
+    Settings(grade='schwer', seed=2 ** 31 - 1),
+])
+def test_settings_code_roundtrip(s):
+    assert Settings.from_code(s.code()) == s
+
+
+def test_settings_code_format():
+    assert Settings(grade='mittel', seed=20261129).code() == 'M-L0-S1W1T1-20261129'
+    assert Settings.from_code(' s-l1-s0w1t1-7 ').grade == 'schwer'
+
+
+@pytest.mark.parametrize('bad', ['', 'X-L0-S1W1T1-1', 'M-L2-S1W1T1-1', 'M-L0-S1W1T1-', 'M-L0-S1W1T1-99999999999'])
+def test_settings_code_invalid(bad):
+    with pytest.raises(SettingsError):
+        Settings.from_code(bad)
+
+
+def test_settings_validation():
+    with pytest.raises(SettingsError):
+        Settings(grade='extrem')
+    with pytest.raises(SettingsError):
+        Settings(seed=-1)
+
+
+# ---------------------------------------------------------------- text
+def test_text_roundtrip():
+    lines = ['', 'Bulbasaur', 'Pokémon', 'Type: Null', 'Mr. Rime']
+    assert decode_text(encode_text(lines)) == lines
+
+
+# ---------------------------------------------------------------- species picking
+def _personal(bsts):
+    # 76-byte records whose first six bytes sum to the given BST
+    out = []
+    for b in bsts:
+        stats = [b // 6] * 6
+        stats[0] += b - sum(stats)
+        out.append(bytes(stats) + bytes(70))
+    return out
+
+
+def test_pick_species_respects_tolerance():
+    bsts = [0] + [200 + 5 * i for i in range(100)]          # species 1..100: BST 200..695
+    personal = _personal(bsts)
+    pool = list(range(1, 101))
+    rng = random.Random(1)
+    for _ in range(300):
+        old = rng.choice(pool)
+        new = pick_species(rng, pool, personal, old, 0.10)
+        assert abs(bsts[new] - bsts[old]) <= bsts[old] * 0.10 + 1e-9
+
+
+def test_pick_species_schwer_can_pick_anything():
+    bsts = [0] + [200 + 5 * i for i in range(100)]
+    personal = _personal(bsts)
+    pool = list(range(1, 101))
+    rng = random.Random(2)
+    picks = {pick_species(rng, pool, personal, 1, None) for _ in range(2000)}
+    assert max(bsts[p] for p in picks) > 600                 # strong Pokémon for a weak slot
+
+
+def test_pick_species_exclude():
+    personal = _personal([0] + [300] * 10)
+    pool = list(range(1, 11))
+    rng = random.Random(3)
+    taken = set()
+    for _ in range(10):
+        taken.add(pick_species(rng, pool, personal, 1, 0.1, exclude=taken))
+    assert taken == set(pool)
+
+
+def test_pick_species_deterministic():
+    personal = _personal([0] + [300 + i for i in range(50)])
+    pool = list(range(1, 51))
+    a = [pick_species(random.Random(9), pool, personal, 5, 0.3) for _ in range(5)]
+    b = [pick_species(random.Random(9), pool, personal, 5, 0.3) for _ in range(5)]
+    assert a == b
+
+
+# ---------------------------------------------------------------- moves
+def _move(mtype, cat, power, acc=100):
+    return bytes([mtype, 0, cat, power, acc]) + bytes(31)
+
+
+def test_parse_learnset():
+    blob = struct.pack('<6H', 1, 1, 2, 5, 0xFFFF, 0xFFFF)
+    assert parse_learnset(blob) == [(1, 1), (2, 5)]
+
+
+def test_choose_moves_level_limit_and_bad_moves():
+    movedata = [_move(0, 0, 0), _move(0, 1, 40), _move(10, 2, 90), _move(0, 0, 0), _move(0, 1, 250), _move(12, 2, 120)]
+    names = ['-', 'Tackle', 'Surf', 'Growl', 'Explosion', 'Thunder']
+    learnset = [(1, 1), (3, 1), (4, 10), (2, 20), (5, 60)]
+    moves = choose_moves(learnset, 30, (10, 10), movedata, names)
+    assert 4 not in moves            # Explosion is never chosen
+    assert 5 not in moves            # Thunder is learned above level 30
+    assert 2 in moves and 3 in moves  # Surf (STAB) and a status move
+    assert len(moves) == 4
