@@ -28,12 +28,14 @@ class App(ttk.Frame):
         self.starters = tk.BooleanVar(value=True)
         self.wild = tk.BooleanVar(value=True)
         self.trainers = tk.BooleanVar(value=True)
+        self.rare_candy = tk.BooleanVar(value=False)
         self.seed = tk.StringVar(value=str(random_seed()))
         self.code = tk.StringVar()
         self.status = tk.StringVar(value="ROM auswählen, Optionen setzen, „Randomisieren“ klicken.")
 
         self._build()
-        for v in (self.grade, self.legendaries, self.starters, self.wild, self.trainers, self.seed):
+        for v in (self.grade, self.legendaries, self.starters, self.wild, self.trainers, self.rare_candy,
+                  self.seed):
             v.trace_add('write', lambda *_: self._update_code())
         self._update_code()
 
@@ -64,6 +66,8 @@ class App(ttk.Frame):
         ttk.Checkbutton(opt, text="Starter randomisieren", variable=self.starters).grid(row=1, column=0, sticky='w')
         ttk.Checkbutton(opt, text="Wilde Pokémon randomisieren", variable=self.wild).grid(row=2, column=0, sticky='w')
         ttk.Checkbutton(opt, text="Trainer randomisieren", variable=self.trainers).grid(row=3, column=0, sticky='w')
+        ttk.Checkbutton(opt, text="Sonderbonbons im Pokémarkt (10 ₽)", variable=self.rare_candy).grid(
+            row=4, column=0, sticky='w')
         row += 1
 
         seed_box = ttk.LabelFrame(self, text="Seed & Settings-Code", padding=8)
@@ -99,7 +103,8 @@ class App(ttk.Frame):
             raise SettingsError(f"Seed muss eine Zahl zwischen 0 und {MAX_SEED} sein.")
         return Settings(grade=self.grade.get(), legendaries=self.legendaries.get(),
                         starters=self.starters.get(), wild=self.wild.get(),
-                        trainers=self.trainers.get(), seed=int(seed_txt))
+                        trainers=self.trainers.get(), seed=int(seed_txt),
+                        rare_candy=self.rare_candy.get())
 
     def _update_code(self):
         try:
@@ -118,6 +123,7 @@ class App(ttk.Frame):
         self.starters.set(s.starters)
         self.wild.set(s.wild)
         self.trainers.set(s.trainers)
+        self.rare_candy.set(s.rare_candy)
         self.seed.set(str(s.seed))
         self.status.set("Settings-Code übernommen.")
 
@@ -143,8 +149,8 @@ class App(ttk.Frame):
         except SettingsError as e:
             messagebox.showerror("Einstellungen", str(e))
             return
-        if not (s.starters or s.wild or s.trainers):
-            messagebox.showerror("Einstellungen", "Mindestens ein Bereich muss randomisiert werden.")
+        if not (s.starters or s.wild or s.trainers or s.rare_candy):
+            messagebox.showerror("Einstellungen", "Mindestens eine Option muss aktiv sein.")
             return
         base = os.path.splitext(os.path.basename(rom))[0]
         out = filedialog.asksaveasfilename(

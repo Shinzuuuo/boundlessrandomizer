@@ -16,6 +16,7 @@ def cli(argv):
     ap.add_argument('--no-starters', action='store_true')
     ap.add_argument('--no-wild', action='store_true')
     ap.add_argument('--no-trainers', action='store_true')
+    ap.add_argument('--rare-candy', action='store_true', help='Sonderbonbons für 10 ₽ im Pokémarkt')
     ap.add_argument('--seed', type=int)
     args = ap.parse_args(argv)
 
@@ -26,7 +27,7 @@ def cli(argv):
             s = Settings.from_code(args.code)
         else:
             s = Settings(grade=args.grad, legendaries=args.legendaries, starters=not args.no_starters,
-                         wild=not args.no_wild, trainers=not args.no_trainers,
+                         wild=not args.no_wild, trainers=not args.no_trainers, rare_candy=args.rare_candy,
                          seed=random_seed() if args.seed is None else args.seed)
         out = args.out or os.path.splitext(args.rom)[0] + '_randomized.nds'
         warnings, log_path = randomize_file(args.rom, out, s,

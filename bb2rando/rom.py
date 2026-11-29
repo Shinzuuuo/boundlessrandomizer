@@ -75,6 +75,26 @@ class Rom:
         s, e = self.file_range(self.file_id(path))
         return Narc(self, s, e, path)
 
+    def file_count(self):
+        return struct.unpack_from('<I', self.data, 0x4C)[0] // 8
+
+    def replace_file(self, path, blob):
+        """Replace a file, growing it only into the unused gap before the next file."""
+        fid = self.file_id(path)
+        s, e = self.file_range(fid)
+        limit = min((self.file_range(i)[0] for i in range(self.file_count())
+                     if self.file_range(i)[0] > s), default=s)
+        if s + len(blob) > limit:
+            raise RomError(f"{path} passt nicht mehr an seinen Platz in der ROM.")
+        for i in range(self.file_count()):     # no other file may overlap the new range
+            os_, oe = self.file_range(i)
+            if i != fid and os_ < s + len(blob) and oe > s and oe > os_:
+                raise RomError(f"{path} würde eine andere Datei überschreiben.")
+        self.data[s:s + len(blob)] = blob
+        if s + len(blob) < e:
+            self.data[s + len(blob):e] = b'\xff' * (e - s - len(blob))
+        struct.pack_into('<I', self.data, self.fat_off + fid * 8 + 4, s + len(blob))
+
     def save(self, path):
         with open(path, 'wb') as f:
             f.write(self.data)
@@ -147,3 +167,29 @@ class Narc:
         if len(blob) != e - s:
             raise RomError("Interner Fehler: Dateigröße darf sich nicht ändern.")
         self.rom.data[self.base + s:self.base + e] = blob
+
+
+def narc_parts(blob):
+    """Split a NARC file into (members, btnf_section)."""
+    p = struct.unpack_from('<H', blob, 12)[0]
+    btaf_size, count = struct.unpack_from('<IH', blob, p + 4)
+    entries = [struct.unpack_from('<II', blob, p + 12 + i * 8) for i in range(count)]
+    q = p + btaf_size
+    btnf = blob[q:q + struct.unpack_from('<I', blob, q + 4)[0]]
+    g = q + len(btnf) + 8
+    return [blob[g + s:g + e] for s, e in entries], btnf
+
+
+def build_narc(members, btnf, pad=b'\xff'):
+    """Build a NARC file (members 4-byte aligned, like the game's own archives)."""
+    entries, data = [], bytearray()
+    for m in members:
+        if len(data) % 4:
+            data += pad * (4 - len(data) % 4)
+        entries.append((len(data), len(data) + len(m)))
+        data += m
+    btaf = b'BTAF' + struct.pack('<IHH', 12 + 8 * len(members), len(members), 0) + \
+        b''.join(struct.pack('<II', s, e) for s, e in entries)
+    gmif = b'GMIF' + struct.pack('<I', 8 + len(data)) + bytes(data)
+    body = btaf + btnf + gmif
+    return b'NARC' + struct.pack('<HHIHH', 0xFFFE, 0x0100, 16 + len(body), 16, 3) + body

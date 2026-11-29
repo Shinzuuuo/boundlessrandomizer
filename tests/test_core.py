@@ -110,3 +110,26 @@ def test_choose_moves_level_limit_and_bad_moves():
     assert 5 not in moves            # Thunder is learned above level 30
     assert 2 in moves and 3 in moves  # Surf (STAB) and a status move
     assert len(moves) == 4
+
+
+# ---------------------------------------------------------------- v1.1: rare candy flag / NARC rebuild
+def test_old_codes_still_valid_and_unchanged():
+    s = Settings.from_code('M-L0-S1W1T1-20261129')
+    assert not s.rare_candy
+    assert s.code() == 'M-L0-S1W1T1-20261129'
+
+
+def test_rare_candy_code():
+    s = Settings(grade='schwer', rare_candy=True, seed=5)
+    assert s.code() == 'S-L0-S1W1T1R1-5'
+    assert Settings.from_code(s.code()) == s
+
+
+def test_narc_roundtrip():
+    from bb2rando.rom import build_narc, narc_parts
+    btnf = b'BTNF' + struct.pack('<IIHH', 16, 4, 0, 1)
+    members = [b'\x04\x00\x11\x00', b'abc', b'', b'\x01\x02\x03\x04\x05']
+    blob = build_narc(members, btnf)
+    got, got_btnf = narc_parts(blob)
+    assert got == members and got_btnf == btnf
+    assert build_narc(got, got_btnf) == blob

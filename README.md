@@ -27,9 +27,10 @@ Die Original-ROM wird nie verändert.
 | **Starter** | Leicht/Mittel: zufällige Grundformen mit 3-stufiger Entwicklung. Schwer: beliebige Pokémon. Die Sprites im Auswahlbildschirm passen sich an. |
 | **Wilde Pokémon** | Jede Art wird pro Gebiet 1:1 ersetzt (Gras, Wasser, Angeln). |
 | **Trainer** | Alle Trainer bekommen neue Pokémon; Attacken kommen aus dem Level-up-Movepool (die stärksten bis zum jeweiligen Level). Items bleiben. |
+| **Sonderbonbons im Pokémarkt** | Sonderbonbons kosten 10 ₽ (günstiger geht wegen des Spielformats nicht) und sind in jedem normalen Pokémarkt ab 0 Orden im Sortiment. Im Settings-Code als `R1`. |
 | **Seed / Settings-Code** | z. B. `M-L0-S1W1T1-20261129`. Gleicher Code = exakt gleiche ROM. Code kopieren, an Mitspieler schicken, dort einfügen und „Übernehmen“ klicken. |
 
-Nicht verändert: Level, Level-Caps, Items, TMs, Fähigkeiten, Typen, Geschenk- und Legendären-Begegnungen.
+Nicht verändert: Level, Level-Caps, Items (außer der Sonderbonbon-Option), TMs, Fähigkeiten, Typen, Geschenk- und Legendären-Begegnungen.
 
 ## Kommandozeile (optional)
 
@@ -48,6 +49,8 @@ Der Hack nutzt die normalen Black-2-Datenformate, nur mit erweiterter Pokémon-T
 - `a/1/2/7` wilde Begegnungen, `a/0/9/1`/`a/0/9/2` Trainer
 - Skripte 854/794/808/878 (Starter-Vergabe und Rivalen-Abfragen)
 - Overlay 316 (Sprite-Tabelle im Starter-Auswahlbildschirm)
+- `a/0/2/4` Item-Daten (Preis) und `a/2/8/2` Ladenlisten (wird neu gebaut und darf nur in die
+  ungenutzte Lücke bis zur nächsten Datei wachsen)
 
 ## Entwicklung
 

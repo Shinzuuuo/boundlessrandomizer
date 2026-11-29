@@ -46,3 +46,10 @@ Ogerpon Terapagos Pecharunt RagingBolt IronBouldr WalkngWake GougngFire IronLeav
 BAD_MOVES = frozenset({"Explosion", "Self-Destruct", "Selfdestruct", "Memento", "Final Gambit",
                        "Healing Wish", "Lunar Dance", "Curse", "Destiny Bond", "Perish Song",
                        "Struggle"})
+
+# Rare Candy shop option
+ITEM_DATA = 'a/0/2/4'
+SHOPS = 'a/2/8/2'              # shop item lists (u16 item IDs)
+NORMAL_MART_LISTS = range(0, 6)   # Poké Mart lists for the badge tiers
+RARE_CANDY = 50
+RARE_CANDY_PRICE = 1           # stored as price / 10  ->  10 Poké Dollar

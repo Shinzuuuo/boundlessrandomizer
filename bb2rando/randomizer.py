@@ -3,6 +3,7 @@ import random
 import struct
 
 from . import data
+from .patches import apply_rare_candy_shop
 from .rom import Rom, RomError
 from .settings import GRADE_LABEL, Settings
 from .text import decode_text
@@ -161,6 +162,7 @@ class Randomizer:
             f"Legendäre: {'ON' if s.legendaries else 'OFF'}",
             f"Starter: {'ON' if s.starters else 'OFF'} | Wilde Pokémon: {'ON' if s.wild else 'OFF'}"
             f" | Trainer: {'ON' if s.trainers else 'OFF'}",
+            f"Sonderbonbons im Pokémarkt (10 ₽): {'ON' if s.rare_candy else 'OFF'}",
             f"Pokémon-Pool: {len(self.pool)}",
             "Level bleiben unverändert.",
             "",
@@ -174,6 +176,9 @@ class Randomizer:
         if s.trainers:
             self.progress(0.60, "Randomisiere Trainer …")
             self.randomize_trainers()
+        if s.rare_candy:
+            self.progress(0.80, "Sonderbonbons in den Pokémarkt …")
+            self.log += ["== Pokémarkt ==", "  " + apply_rare_candy_shop(self.rom), ""]
         self.progress(0.85, "Fertig randomisiert.")
         return self.log
 
