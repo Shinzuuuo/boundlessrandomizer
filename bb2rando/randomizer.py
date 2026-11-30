@@ -48,6 +48,13 @@ def pick_species(rng, pool, personal, old, tolerance, exclude=()):
     return rng.choice(cands)
 
 
+def is_rare_slot(j):
+    """Encounter slot index -> True for the rare slots (grass 4/4/1/1 %, water 4/1 %)."""
+    if j < 36:
+        return j % 12 >= 8
+    return (j - 36) % 5 >= 3
+
+
 def parse_learnset(blob):
     out = []
     for i in range(0, len(blob) - 3, 4):
@@ -159,7 +166,7 @@ class Randomizer:
             f"Randomize-Grad: {GRADE_LABEL[s.grade]}"
             + ("" if s.tolerance is None else f" (Basiswerte ±{round(s.tolerance * 100)} %)")
             + ("" if s.tolerance is not None else " (jedes Pokémon möglich)"),
-            f"Legendäre: {'ON' if s.legendaries else 'OFF'}",
+            f"Legendäre: {dict(aus='OFF', an='ON', selten='SELTEN (nur wenige, auf seltenen Plätzen)')[s.legendary_mode]}",
             f"Starter: {'ON' if s.starters else 'OFF'} | Wilde Pokémon: {'ON' if s.wild else 'OFF'}"
             f" | Trainer: {'ON' if s.trainers else 'OFF'}",
             f"Sonderbonbons im Pokémarkt (10 ₽): {'ON' if s.rare_candy else 'OFF'}",
@@ -238,9 +245,12 @@ class Randomizer:
     def randomize_wild(self):
         en = self.rom.narc(data.ENCOUNTERS)
         self.log.append("== Wilde Pokémon (1:1 pro Gebiet) ==")
+        legendaries = [sp for a, b in data.VALID_RANGES for sp in range(a, b + 1)
+                       if self.names[sp] in data.LEGENDARY and bst(self.personal, sp) > 0]
+        used_legendaries = set()
         for k in range(len(en)):
             blob = bytearray(en.get(k))
-            area_map = {}
+            area_map, slots = {}, {}
             for season in range(len(blob) // data.ENCOUNTER_BLOCK):
                 for j in range(data.ENCOUNTER_SLOTS):
                     o = season * data.ENCOUNTER_BLOCK + 8 + j * 4
@@ -250,11 +260,25 @@ class Randomizer:
                     if sp not in area_map:
                         area_map[sp] = pick_species(self.rng, self.pool, self.personal, sp,
                                                     self.s.tolerance, exclude=set(area_map.values()))
+                    slots.setdefault(sp, []).append((o, j))
+            note = ''
+            if self.s.rare_legendaries and area_map and self.rng.random() < data.RARE_LEGENDARY_CHANCE:
+                rare_only = [sp for sp in area_map if all(is_rare_slot(j) for _, j in slots[sp])]
+                free = [sp for sp in legendaries if sp not in used_legendaries]
+                if rare_only and free:
+                    target, legend = self.rng.choice(rare_only), self.rng.choice(free)
+                    area_map[target] = legend
+                    used_legendaries.add(legend)
+                    note = f"  [Legendär: {self.names[legend]}]"
+            for sp, positions in slots.items():
+                for o, _ in positions:
                     struct.pack_into('<H', blob, o, area_map[sp])   # form 0, levels untouched
             en.put(k, bytes(blob))
             if area_map:
                 self.log.append(f"  Tabelle {k:3d}: " + ", ".join(
-                    f"{self.names[a]}->{self.names[b]}" for a, b in area_map.items()))
+                    f"{self.names[a]}->{self.names[b]}" for a, b in area_map.items()) + note)
+        if self.s.rare_legendaries:
+            self.log.append(f"  Legendäre (selten) insgesamt: {len(used_legendaries)}")
         self.log.append("")
 
     # ---- trainers ----

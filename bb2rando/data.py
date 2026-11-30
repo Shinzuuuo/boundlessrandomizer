@@ -50,6 +50,10 @@ BAD_MOVES = frozenset({"Explosion", "Self-Destruct", "Selfdestruct", "Memento", 
 # Rare Candy shop option
 ITEM_DATA = 'a/0/2/4'
 SHOPS = 'a/2/8/2'              # shop item lists (u16 item IDs)
+SHOP_COUNTS = 'a/2/8/3'        # one byte per shop: number of items the game shows
 NORMAL_MART_LISTS = range(0, 6)   # Poké Mart lists for the badge tiers
 RARE_CANDY = 50
 RARE_CANDY_PRICE = 1           # stored as price / 10  ->  10 Poké Dollar
+
+# "Legendäre: selten" - chance per encounter area to place one legendary on a rare slot
+RARE_LEGENDARY_CHANCE = 0.12

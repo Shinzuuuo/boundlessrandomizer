@@ -12,7 +12,7 @@ def cli(argv):
     ap.add_argument('out', nargs='?', help='Ausgabe-ROM (Standard: <rom>_randomized.nds)')
     ap.add_argument('--code', help='Settings-Code, z. B. M-L0-S1W1T1-20261129 (überschreibt alles andere)')
     ap.add_argument('--grad', choices=list(GRADES), default='leicht')
-    ap.add_argument('--legendaries', action='store_true', help='Legendäre erlauben')
+    ap.add_argument('--legendaries', choices=['aus', 'selten', 'an'], default='aus')
     ap.add_argument('--no-starters', action='store_true')
     ap.add_argument('--no-wild', action='store_true')
     ap.add_argument('--no-trainers', action='store_true')
@@ -26,7 +26,8 @@ def cli(argv):
         if args.code:
             s = Settings.from_code(args.code)
         else:
-            s = Settings(grade=args.grad, legendaries=args.legendaries, starters=not args.no_starters,
+            s = Settings(grade=args.grad, legendaries=args.legendaries == 'an',
+                         rare_legendaries=args.legendaries == 'selten', starters=not args.no_starters,
                          wild=not args.no_wild, trainers=not args.no_trainers, rare_candy=args.rare_candy,
                          seed=random_seed() if args.seed is None else args.seed)
         out = args.out or os.path.splitext(args.rom)[0] + '_randomized.nds'

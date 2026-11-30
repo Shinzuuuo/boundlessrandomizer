@@ -24,7 +24,7 @@ class App(ttk.Frame):
 
         self.rom_path = tk.StringVar()
         self.grade = tk.StringVar(value='leicht')
-        self.legendaries = tk.BooleanVar(value=False)
+        self.legendaries = tk.StringVar(value='aus')
         self.starters = tk.BooleanVar(value=True)
         self.wild = tk.BooleanVar(value=True)
         self.trainers = tk.BooleanVar(value=True)
@@ -62,7 +62,12 @@ class App(ttk.Frame):
 
         opt = ttk.LabelFrame(self, text="Optionen", padding=8)
         opt.grid(row=row, column=0, columnspan=3, sticky='ew', pady=(10, 0))
-        ttk.Checkbutton(opt, text="Legendäre erlauben", variable=self.legendaries).grid(row=0, column=0, sticky='w')
+        leg = ttk.Frame(opt)
+        leg.grid(row=0, column=0, sticky='w')
+        ttk.Label(leg, text="Legendäre:").pack(side='left')
+        for value, label in (('aus', 'Aus'), ('selten', 'Selten'), ('an', 'An')):
+            ttk.Radiobutton(leg, text=label, value=value, variable=self.legendaries).pack(side='left', padx=(6, 0))
+        ttk.Label(leg, text="(Selten: nur wenige, auf seltenen Plätzen)", foreground='#555').pack(side='left', padx=6)
         ttk.Checkbutton(opt, text="Starter randomisieren", variable=self.starters).grid(row=1, column=0, sticky='w')
         ttk.Checkbutton(opt, text="Wilde Pokémon randomisieren", variable=self.wild).grid(row=2, column=0, sticky='w')
         ttk.Checkbutton(opt, text="Trainer randomisieren", variable=self.trainers).grid(row=3, column=0, sticky='w')
@@ -101,7 +106,8 @@ class App(ttk.Frame):
         seed_txt = self.seed.get().strip()
         if not seed_txt.isdigit() or int(seed_txt) > MAX_SEED:
             raise SettingsError(f"Seed muss eine Zahl zwischen 0 und {MAX_SEED} sein.")
-        return Settings(grade=self.grade.get(), legendaries=self.legendaries.get(),
+        return Settings(grade=self.grade.get(), legendaries=self.legendaries.get() == 'an',
+                        rare_legendaries=self.legendaries.get() == 'selten',
                         starters=self.starters.get(), wild=self.wild.get(),
                         trainers=self.trainers.get(), seed=int(seed_txt),
                         rare_candy=self.rare_candy.get())
@@ -119,7 +125,7 @@ class App(ttk.Frame):
             messagebox.showerror("Settings-Code", str(e))
             return
         self.grade.set(s.grade)
-        self.legendaries.set(s.legendaries)
+        self.legendaries.set(s.legendary_mode)
         self.starters.set(s.starters)
         self.wild.set(s.wild)
         self.trainers.set(s.trainers)

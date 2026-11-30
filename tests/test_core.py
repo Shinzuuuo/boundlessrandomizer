@@ -23,7 +23,7 @@ def test_settings_code_format():
     assert Settings.from_code(' s-l1-s0w1t1-7 ').grade == 'schwer'
 
 
-@pytest.mark.parametrize('bad', ['', 'X-L0-S1W1T1-1', 'M-L2-S1W1T1-1', 'M-L0-S1W1T1-', 'M-L0-S1W1T1-99999999999'])
+@pytest.mark.parametrize('bad', ['', 'X-L0-S1W1T1-1', 'M-L3-S1W1T1-1', 'M-L0-S1W1T1-', 'M-L0-S1W1T1-99999999999'])
 def test_settings_code_invalid(bad):
     with pytest.raises(SettingsError):
         Settings.from_code(bad)
@@ -133,3 +133,25 @@ def test_narc_roundtrip():
     got, got_btnf = narc_parts(blob)
     assert got == members and got_btnf == btnf
     assert build_narc(got, got_btnf) == blob
+
+
+# ---------------------------------------------------------------- legendaries "selten"
+def test_rare_legendaries_code():
+    s = Settings(grade='leicht', rare_legendaries=True, seed=9)
+    assert s.code() == 'L-L2-S1W1T1-9'
+    back = Settings.from_code('L-L2-S1W1T1-9')
+    assert back.rare_legendaries and not back.legendaries and back.legendary_mode == 'selten'
+    assert Settings.from_code('L-L1-S1W1T1-9').legendary_mode == 'an'
+
+
+def test_rare_and_on_are_exclusive():
+    with pytest.raises(SettingsError):
+        Settings(legendaries=True, rare_legendaries=True)
+
+
+def test_rare_slots():
+    from bb2rando.randomizer import is_rare_slot
+    assert [is_rare_slot(j) for j in range(12)] == [False] * 8 + [True] * 4      # grass 4/4/1/1 %
+    assert [is_rare_slot(j) for j in range(36, 41)] == [False] * 3 + [True] * 2  # surf 4/1 %
+    assert is_rare_slot(23) and not is_rare_slot(24) and is_rare_slot(55)
+
