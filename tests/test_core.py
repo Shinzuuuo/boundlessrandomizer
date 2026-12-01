@@ -179,3 +179,14 @@ def test_form_view_falls_back_to_base():
     personal = [b'base%d' % i for i in range(10)] + [b'form']
     v = FormView(personal, {3 | 1 << 11: 10})
     assert v[3] == b'base3' and v[3 | 1 << 11] == b'form' and v[5 | 2 << 11] == b'base5'
+
+
+# ---------------------------------------------------------------- only fully evolved from level X
+def test_final_level_code():
+    s = Settings(final_level=60, regional_forms=True, rare_candy=True, seed=1)
+    assert s.code() == 'L-L0-S1W1T1F1E60R1-1'
+    assert Settings.from_code(s.code()) == s
+    assert Settings.from_code('L-L0-S1W1T1E45-1').final_level == 45
+    assert Settings.from_code('L-L0-S1W1T1-1').final_level == 0
+    with pytest.raises(SettingsError):
+        Settings(final_level=1)

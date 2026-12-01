@@ -197,6 +197,17 @@ class Randomizer:
             self.pool += [k for k in self.form_index
                           if self.s.legendaries or self.names[k & 0x7FF] not in data.LEGENDARY]
 
+        self.final_pool = None
+        if self.s.final_level:
+            evos = parse_evolutions(self.rom.narc(data.EVOLUTIONS).all())
+            self.final_pool = [k for k in self.pool if not evos.get(self.form_index.get(k, k & 0x7FF))]
+
+    def pool_for(self, level):
+        """Replacement pool for a Pokémon at `level` (only fully evolved ones past the threshold)."""
+        if self.final_pool and level >= self.s.final_level:
+            return self.final_pool
+        return self.pool
+
     def name(self, key):
         n = self.names[key & 0x7FF]
         if key >> data.FORM_SHIFT:
@@ -221,6 +232,7 @@ class Randomizer:
             f" | Trainer: {'ON' if s.trainers else 'OFF'}",
             f"Sonderbonbons im Pokémarkt (10 ₽): {'ON' if s.rare_candy else 'OFF'}",
             f"Regionalformen: {'ON (' + str(len(self.form_index)) + ' Formen)' if s.regional_forms else 'OFF'}",
+            f"Nur voll entwickelte Pokémon ab Lv: {s.final_level if s.final_level else 'OFF'}",
             f"Pokémon-Pool: {len(self.pool)}",
             "Level bleiben unverändert.",
             "",
@@ -302,7 +314,12 @@ class Randomizer:
         used_legendaries = set()
         for k in range(len(en)):
             blob = bytearray(en.get(k))
-            area_map, slots = {}, {}
+            area_map, slots, top_level = {}, {}, {}
+            for season in range(len(blob) // data.ENCOUNTER_BLOCK):   # highest level per species
+                for j in range(data.ENCOUNTER_SLOTS):
+                    raw, lo, hi = struct.unpack_from('<HBB', blob, season * data.ENCOUNTER_BLOCK + 8 + j * 4)
+                    key = raw if self.s.regional_forms else raw & 0x7FF
+                    top_level[key] = max(top_level.get(key, 0), lo, hi)
             for season in range(len(blob) // data.ENCOUNTER_BLOCK):
                 for j in range(data.ENCOUNTER_SLOTS):
                     o = season * data.ENCOUNTER_BLOCK + 8 + j * 4
@@ -311,7 +328,7 @@ class Randomizer:
                     if sp & 0x7FF == 0:
                         continue
                     if sp not in area_map:
-                        area_map[sp] = pick_species(self.rng, self.pool, self.pview, sp,
+                        area_map[sp] = pick_species(self.rng, self.pool_for(top_level[sp]), self.pview, sp,
                                                     self.s.tolerance, exclude=set(area_map.values()))
                     slots.setdefault(sp, []).append((o, j))
             note = ''
@@ -319,7 +336,11 @@ class Randomizer:
                 rare_only = [sp for sp in area_map if all(is_rare_slot(j) for _, j in slots[sp])]
                 free = [sp for sp in legendaries if sp not in used_legendaries]
                 if rare_only and free:
-                    target, legend = self.rng.choice(rare_only), self.rng.choice(free)
+                    target = self.rng.choice(rare_only)
+                    if self.final_pool and top_level[target] >= self.s.final_level:
+                        final = set(self.final_pool)
+                        free = [x for x in free if x in final] or free
+                    legend = self.rng.choice(free)
                     area_map[target] = legend
                     used_legendaries.add(legend)
                     note = f"  [Legendär: {self.names[legend]}]"
@@ -354,7 +375,7 @@ class Randomizer:
                 sp, form = struct.unpack_from('<HH', blob, o + 4)
                 if self.s.regional_forms:
                     sp |= (form & 0x1F) << data.FORM_SHIFT
-                new = pick_species(self.rng, self.pool, self.pview, sp, self.s.tolerance)
+                new = pick_species(self.rng, self.pool_for(lv), self.pview, sp, self.s.tolerance)
                 struct.pack_into('<HH', blob, o + 4, new & 0x7FF, new >> data.FORM_SHIFT)
                 if flags & 1:
                     mo = o + 8 + (2 if flags & 2 else 0)

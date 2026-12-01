@@ -17,6 +17,7 @@ def cli(argv):
     ap.add_argument('--no-wild', action='store_true')
     ap.add_argument('--no-trainers', action='store_true')
     ap.add_argument('--regional-forms', action='store_true', help='Regionalformen (Alola, Galar, Hisui, Paldea)')
+    ap.add_argument('--final-level', type=int, default=0, help='ab diesem Level nur voll entwickelte Pokémon (0 = aus)')
     ap.add_argument('--rare-candy', action='store_true', help='Sonderbonbons für 10 ₽ im Pokémarkt')
     ap.add_argument('--seed', type=int)
     args = ap.parse_args(argv)
@@ -29,7 +30,7 @@ def cli(argv):
         else:
             s = Settings(grade=args.grad, legendaries=args.legendaries == 'an',
                          rare_legendaries=args.legendaries == 'selten', starters=not args.no_starters,
-                         wild=not args.no_wild, trainers=not args.no_trainers, rare_candy=args.rare_candy, regional_forms=args.regional_forms,
+                         wild=not args.no_wild, trainers=not args.no_trainers, rare_candy=args.rare_candy, regional_forms=args.regional_forms, final_level=args.final_level,
                          seed=random_seed() if args.seed is None else args.seed)
         out = args.out or os.path.splitext(args.rom)[0] + '_randomized.nds'
         warnings, log_path = randomize_file(args.rom, out, s,

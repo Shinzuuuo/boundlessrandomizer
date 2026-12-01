@@ -30,13 +30,15 @@ class App(ttk.Frame):
         self.trainers = tk.BooleanVar(value=True)
         self.rare_candy = tk.BooleanVar(value=False)
         self.regional_forms = tk.BooleanVar(value=False)
+        self.final_on = tk.BooleanVar(value=False)
+        self.final_level = tk.StringVar(value='60')
         self.seed = tk.StringVar(value=str(random_seed()))
         self.code = tk.StringVar()
         self.status = tk.StringVar(value="ROM auswählen, Optionen setzen, „Randomisieren“ klicken.")
 
         self._build()
         for v in (self.grade, self.legendaries, self.starters, self.wild, self.trainers, self.rare_candy,
-                  self.regional_forms, self.seed):
+                  self.regional_forms, self.final_on, self.final_level, self.seed):
             v.trace_add('write', lambda *_: self._update_code())
         self._update_code()
 
@@ -71,6 +73,10 @@ class App(ttk.Frame):
         ttk.Label(leg, text="(Selten: nur wenige, auf seltenen Plätzen)", foreground='#555').pack(side='left', padx=6)
         ttk.Checkbutton(opt, text="Regionalformen (Alola, Galar, Hisui, Paldea)",
                         variable=self.regional_forms).grid(row=5, column=0, sticky='w')
+        fin = ttk.Frame(opt)
+        fin.grid(row=6, column=0, sticky='w')
+        ttk.Checkbutton(fin, text="Nur voll entwickelte Pokémon ab Level", variable=self.final_on).pack(side='left')
+        ttk.Spinbox(fin, from_=2, to=100, width=4, textvariable=self.final_level).pack(side='left', padx=4)
         ttk.Checkbutton(opt, text="Starter randomisieren", variable=self.starters).grid(row=1, column=0, sticky='w')
         ttk.Checkbutton(opt, text="Wilde Pokémon randomisieren", variable=self.wild).grid(row=2, column=0, sticky='w')
         ttk.Checkbutton(opt, text="Trainer randomisieren", variable=self.trainers).grid(row=3, column=0, sticky='w')
@@ -113,7 +119,16 @@ class App(ttk.Frame):
                         rare_legendaries=self.legendaries.get() == 'selten',
                         starters=self.starters.get(), wild=self.wild.get(),
                         trainers=self.trainers.get(), seed=int(seed_txt),
-                        rare_candy=self.rare_candy.get(), regional_forms=self.regional_forms.get())
+                        rare_candy=self.rare_candy.get(), regional_forms=self.regional_forms.get(),
+                        final_level=self._final_level())
+
+    def _final_level(self):
+        if not self.final_on.get():
+            return 0
+        txt = self.final_level.get().strip()
+        if not txt.isdigit():
+            raise SettingsError("Level für 'nur voll entwickelt' muss eine Zahl sein.")
+        return int(txt)
 
     def _update_code(self):
         try:
@@ -134,6 +149,9 @@ class App(ttk.Frame):
         self.trainers.set(s.trainers)
         self.rare_candy.set(s.rare_candy)
         self.regional_forms.set(s.regional_forms)
+        self.final_on.set(bool(s.final_level))
+        if s.final_level:
+            self.final_level.set(str(s.final_level))
         self.seed.set(str(s.seed))
         self.status.set("Settings-Code übernommen.")
 
