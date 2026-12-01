@@ -132,35 +132,25 @@ def choose_moves(learnset, level, ptypes, movedata, movenames, tm_moves=(), stat
         status = learned or preferred[:1]
 
     chosen, types_seen = [], set()
-    tm_used = [False]
-
-    def take(m):                                       # at most one TM move per Pokémon
-        if m in from_tm:
-            if tm_used[0]:
-                return False
-            tm_used[0] = True
-        chosen.append(m)
-        return True
-
     for m in damaging:
         if len(chosen) >= 3 or score(m) < top * 0.5:
             break
         if movedata[m][0] in types_seen and len(damaging) > 4:
             continue
-        if take(m):
-            types_seen.add(movedata[m][0])
+        chosen.append(m)
+        types_seen.add(movedata[m][0])
     for m in damaging:
         if len(chosen) >= 3:
             break
         if m not in chosen:
-            take(m)
+            chosen.append(m)
     if status:
-        take(status[-1])                               # most recently learned status move
+        chosen.append(status[-1])                      # most recently learned status move
     for m in damaging + status:
         if len(chosen) >= 4:
             break
         if m not in chosen:
-            take(m)
+            chosen.append(m)
     chosen = chosen[:4]
     return chosen + [0] * (4 - len(chosen))
 
