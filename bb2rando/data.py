@@ -1,7 +1,10 @@
 """Static knowledge about Pokémon Boundless Black 2 v1.0.4."""
 
 SUPPORTED_GAME_CODE = 'IMWE'
-SUPPORTED_MD5 = 'fec7284494e3671fc0a04f5a52f40367'   # Boundless Black 2 v1.0.4 (.nds)
+SUPPORTED_MD5 = {
+    'fec7284494e3671fc0a04f5a52f40367': '1.0.4',
+    'a8d6e92d742298a744979d8e07e72dca': '1.0.6',
+}
 
 # NARC paths (same as vanilla Black 2, but with an expanded species table)
 TEXT = 'a/0/0/2'

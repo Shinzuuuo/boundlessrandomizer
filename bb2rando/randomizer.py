@@ -130,8 +130,9 @@ def check_rom(rom):
     if rom.game_code != data.SUPPORTED_GAME_CODE:
         raise RomError(f"Das ist keine Boundless-Black-2-ROM (Spielcode {rom.game_code}, "
                        f"erwartet {data.SUPPORTED_GAME_CODE}).")
-    if rom.md5() != data.SUPPORTED_MD5:
-        warnings.append("Die ROM ist nicht genau Boundless Black 2 v1.0.4 (MD5 weicht ab). "
+    if rom.md5() not in data.SUPPORTED_MD5:
+        versions = ", ".join("v" + v for v in data.SUPPORTED_MD5.values())
+        warnings.append(f"Die ROM ist keine der geprüften Versionen ({versions}). "
                         "Andere Versionen oder schon randomisierte ROMs können Fehler verursachen.")
     return warnings
 

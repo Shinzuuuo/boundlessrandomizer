@@ -1,6 +1,6 @@
 # Boundless Black 2 Randomizer
 
-Randomizer für **Pokémon Boundless Black 2 v1.0.4** (Black-2-Hack mit Pokémon aus Gen 1–9).
+Randomizer für **Pokémon Boundless Black 2 v1.0.4 und v1.0.6** (Black-2-Hack mit Pokémon aus Gen 1–9).
 Der normale Universal Pokémon Randomizer kommt mit der erweiterten Pokémon-Tabelle des Hacks
 nicht klar – dieses Tool ist genau auf den Hack zugeschnitten.
 
@@ -11,8 +11,9 @@ nicht klar – dieses Tool ist genau auf den Hack zugeschnitten.
 2. Starten → Fenster öffnet sich.
    *Windows kann beim ersten Start „Der Computer wurde geschützt“ anzeigen
    (unsigniertes Programm) → „Weitere Informationen“ → „Trotzdem ausführen“.*
-3. **ROM** auswählen: deine fertig gepatchte `Boundless Black 2 v1.0.4.nds`
-   (MD5 `fec7284494e3671fc0a04f5a52f40367`).
+3. **ROM** auswählen: deine fertig gepatchte Boundless-Black-2-ROM, **v1.0.4**
+   (MD5 `fec7284494e3671fc0a04f5a52f40367`) oder **v1.0.6** (MD5 `a8d6e92d742298a744979d8e07e72dca`).
+   Gleicher Settings-Code ergibt auf beiden Versionen dieselben Pokémon.
 4. Optionen setzen, **Randomisieren** klicken, Speicherort wählen.
    Heraus kommen die neue `.nds` und eine `_Log.txt` (Spoiler: wer wird wozu).
 
@@ -23,7 +24,7 @@ Die Original-ROM wird nie verändert.
 | Option | Bedeutung |
 |---|---|
 | **Randomize-Grad** | **Leicht**: ähnlich starke Pokémon (Basiswerte ±10 %). **Mittel**: ±30 %. **Schwer**: jedes Pokémon möglich – auch ein voll entwickeltes auf Route 1. **Die Level bleiben immer gleich.** |
-| **Legendäre erlauben** | Standard aus. Betrifft Legendäre, Mysteriöse, Ultrabestien und legendäre Paradox-Pokémon. |
+| **Legendäre** | **Aus** (Standard), **Selten** (nur wenige, höchstens eins pro Gebiet und nur auf den seltenen 1–4 %-Plätzen; Code `L2`) oder **An**. Betrifft Legendäre, Mysteriöse, Ultrabestien und legendäre Paradox-Pokémon. |
 | **Starter** | Leicht/Mittel: zufällige Grundformen mit 3-stufiger Entwicklung. Schwer: beliebige Pokémon. Die Sprites im Auswahlbildschirm passen sich an. |
 | **Wilde Pokémon** | Jede Art wird pro Gebiet 1:1 ersetzt (Gras, Wasser, Angeln). |
 | **Trainer** | Alle Trainer bekommen neue Pokémon; Attacken kommen aus dem Level-up-Movepool (die stärksten bis zum jeweiligen Level). Items bleiben. |
