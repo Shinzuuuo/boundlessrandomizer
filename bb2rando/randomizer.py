@@ -14,6 +14,40 @@ def bst(personal, sp):
     return sum(personal[sp][0:6])
 
 
+class FormView:
+    """Personal data indexed by key = species | form << 11 (falls back to the base species)."""
+
+    def __init__(self, personal, form_index):
+        self.personal, self.form_index = personal, form_index
+
+    def index(self, key):
+        return self.form_index.get(key, key & 0x7FF)
+
+    def __getitem__(self, key):
+        return self.personal[self.index(key)]
+
+    def __len__(self):
+        return 1 << 16
+
+
+def find_regional_forms(names, personal):
+    """Map key -> personal index for every regional form whose data looks right."""
+    found = {}
+    for name, form, _region, types in data.REGIONAL_FORMS:
+        if name not in names:
+            continue
+        sp = names.index(name)
+        base = personal[sp]
+        off, count = struct.unpack_from('<H', base, 0x1C)[0], base[0x20]
+        idx = off + form - 1
+        if not (off and form < count and idx < len(personal)):
+            continue
+        p = personal[idx]
+        if len(p) == 76 and sum(p[0:6]) > 0 and (p[6], p[7]) == types:
+            found[sp | form << data.FORM_SHIFT] = idx
+    return found
+
+
 def species_pool(names, personal, legendaries):
     pool = []
     for a, b in data.VALID_RANGES:
@@ -155,6 +189,21 @@ class Randomizer:
         self.learnsets = [parse_learnset(b) for b in rom.narc(data.LEARNSETS).all()]
         self.movedata = rom.narc(data.MOVES).all()
         self.pool = species_pool(self.names, self.personal, self.s.legendaries)
+        self.form_index = {}
+        self.pview = self.personal                     # plain list unless regional forms are on
+        if self.s.regional_forms:
+            self.form_index = find_regional_forms(self.names, self.personal)
+            self.pview = FormView(self.personal, self.form_index)
+            self.pool += [k for k in self.form_index
+                          if self.s.legendaries or self.names[k & 0x7FF] not in data.LEGENDARY]
+
+    def name(self, key):
+        n = self.names[key & 0x7FF]
+        if key >> data.FORM_SHIFT:
+            region = next((r for nm, f, r, _ in data.REGIONAL_FORMS
+                           if nm == n and f == key >> data.FORM_SHIFT), None)
+            return f"{n} ({region})" if region else f"{n} (Form {key >> data.FORM_SHIFT})"
+        return n
 
     def run(self):
         s = self.s
@@ -171,6 +220,7 @@ class Randomizer:
             f"Starter: {'ON' if s.starters else 'OFF'} | Wilde Pokémon: {'ON' if s.wild else 'OFF'}"
             f" | Trainer: {'ON' if s.trainers else 'OFF'}",
             f"Sonderbonbons im Pokémarkt (10 ₽): {'ON' if s.rare_candy else 'OFF'}",
+            f"Regionalformen: {'ON (' + str(len(self.form_index)) + ' Formen)' if s.regional_forms else 'OFF'}",
             f"Pokémon-Pool: {len(self.pool)}",
             "Level bleiben unverändert.",
             "",
@@ -193,14 +243,15 @@ class Randomizer:
     # ---- starters ----
     def randomize_starters(self):
         rom, names, personal = self.rom, self.names, self.personal
+        base_pool = [k for k in self.pool if k < 0x800]   # starters never use regional forms
         if self.s.tolerance is None:
-            candidates = self.pool
+            candidates = base_pool
         else:
             evos = parse_evolutions(rom.narc(data.EVOLUTIONS).all())
             targets = {t for v in evos.values() for t in v}
-            pset = set(self.pool)
-            candidates = [sp for sp in self.pool if sp not in targets
-                          and any(evos.get(t) for t in evos[sp] if t in pset)] or self.pool
+            pset = set(base_pool)
+            candidates = [sp for sp in base_pool if sp not in targets
+                          and any(evos.get(t) for t in evos[sp] if t in pset)] or base_pool
         new = []
         while len(new) < 3:
             sp = self.rng.choice(candidates)
@@ -255,11 +306,12 @@ class Randomizer:
             for season in range(len(blob) // data.ENCOUNTER_BLOCK):
                 for j in range(data.ENCOUNTER_SLOTS):
                     o = season * data.ENCOUNTER_BLOCK + 8 + j * 4
-                    sp = struct.unpack_from('<H', blob, o)[0] & 0x7FF
-                    if sp == 0:
+                    raw = struct.unpack_from('<H', blob, o)[0]
+                    sp = raw if self.s.regional_forms else raw & 0x7FF
+                    if sp & 0x7FF == 0:
                         continue
                     if sp not in area_map:
-                        area_map[sp] = pick_species(self.rng, self.pool, self.personal, sp,
+                        area_map[sp] = pick_species(self.rng, self.pool, self.pview, sp,
                                                     self.s.tolerance, exclude=set(area_map.values()))
                     slots.setdefault(sp, []).append((o, j))
             note = ''
@@ -273,11 +325,11 @@ class Randomizer:
                     note = f"  [Legendär: {self.names[legend]}]"
             for sp, positions in slots.items():
                 for o, _ in positions:
-                    struct.pack_into('<H', blob, o, area_map[sp])   # form 0, levels untouched
+                    struct.pack_into('<H', blob, o, area_map[sp])   # species | form << 11, levels untouched
             en.put(k, bytes(blob))
             if area_map:
                 self.log.append(f"  Tabelle {k:3d}: " + ", ".join(
-                    f"{self.names[a]}->{self.names[b]}" for a, b in area_map.items()) + note)
+                    f"{self.name(a)}->{self.name(b)}" for a, b in area_map.items()) + note)
         if self.s.rare_legendaries:
             self.log.append(f"  Legendäre (selten) insgesamt: {len(used_legendaries)}")
         self.log.append("")
@@ -299,16 +351,19 @@ class Randomizer:
             for k in range(n):
                 o = k * size
                 lv = struct.unpack_from('<H', blob, o + 2)[0] & 0xFF
-                sp = struct.unpack_from('<H', blob, o + 4)[0]
-                new = pick_species(self.rng, self.pool, self.personal, sp, self.s.tolerance)
-                struct.pack_into('<HH', blob, o + 4, new, 0)
+                sp, form = struct.unpack_from('<HH', blob, o + 4)
+                if self.s.regional_forms:
+                    sp |= (form & 0x1F) << data.FORM_SHIFT
+                new = pick_species(self.rng, self.pool, self.pview, sp, self.s.tolerance)
+                struct.pack_into('<HH', blob, o + 4, new & 0x7FF, new >> data.FORM_SHIFT)
                 if flags & 1:
                     mo = o + 8 + (2 if flags & 2 else 0)
-                    mv = choose_moves(self.learnsets[new], lv,
-                                      (self.personal[new][6], self.personal[new][7]),
+                    pidx = self.form_index.get(new, new & 0x7FF)
+                    mv = choose_moves(self.learnsets[pidx], lv,
+                                      (self.personal[pidx][6], self.personal[pidx][7]),
                                       self.movedata, self.movenames)
                     struct.pack_into('<4H', blob, mo, *mv)
-                team.append(f"{self.names[new]} Lv{lv}")
+                team.append(f"{self.name(new)} Lv{lv}")
             tp.put(i, bytes(blob))
             self.log.append(f"  #{i:4d}: " + ", ".join(team))
 

@@ -28,6 +28,7 @@ Die Original-ROM wird nie verändert.
 | **Starter** | Leicht/Mittel: zufällige Grundformen mit 3-stufiger Entwicklung. Schwer: beliebige Pokémon. Die Sprites im Auswahlbildschirm passen sich an. |
 | **Wilde Pokémon** | Jede Art wird pro Gebiet 1:1 ersetzt (Gras, Wasser, Angeln). |
 | **Trainer** | Alle Trainer bekommen neue Pokémon; Attacken kommen aus dem Level-up-Movepool (die stärksten bis zum jeweiligen Level). Items bleiben. |
+| **Regionalformen** | Nimmt 57 Regionalformen (Alola, Galar, Hisui, Paldea) mit in den Pool, für wilde Pokémon und Trainer (nicht für Starter). Kampf-Formen wie Megas sind nie dabei. Im Code als `F1`. |
 | **Sonderbonbons im Pokémarkt** | Sonderbonbons kosten 10 ₽ (günstiger geht wegen des Spielformats nicht) und sind in jedem normalen Pokémarkt ab 0 Orden im Sortiment. Im Settings-Code als `R1`. |
 | **Seed / Settings-Code** | z. B. `M-L0-S1W1T1-20261129`. Gleicher Code = exakt gleiche ROM. Code kopieren, an Mitspieler schicken, dort einfügen und „Übernehmen“ klicken. |
 

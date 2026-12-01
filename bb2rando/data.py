@@ -60,3 +60,40 @@ RARE_CANDY_PRICE = 1           # stored as price / 10  ->  10 Poké Dollar
 
 # "Legendäre: selten" - chance per encounter area to place one legendary on a rare slot
 RARE_LEGENDARY_CHANCE = 0.12
+
+# Regional forms: (species name, form number, region, expected types). A form is only
+# used if the hack's data for it has exactly these types and real stats.
+_T = {n: i for i, n in enumerate('Normal Fighting Flying Poison Ground Rock Bug Ghost Steel Fire '
+                                 'Water Grass Electric Psychic Ice Dragon Dark Fairy'.split())}
+REGIONAL_FORMS = [(n, f, r, tuple(_T[t] for t in ts.split('/'))) for n, f, r, ts in [
+    ('Rattata', 1, 'Alola', 'Dark/Normal'), ('Raticate', 1, 'Alola', 'Dark/Normal'),
+    ('Raichu', 1, 'Alola', 'Electric/Psychic'), ('Sandshrew', 1, 'Alola', 'Ice/Steel'),
+    ('Sandslash', 1, 'Alola', 'Ice/Steel'), ('Vulpix', 1, 'Alola', 'Ice/Ice'),
+    ('Ninetales', 1, 'Alola', 'Ice/Fairy'), ('Diglett', 1, 'Alola', 'Ground/Steel'),
+    ('Dugtrio', 1, 'Alola', 'Ground/Steel'), ('Meowth', 1, 'Alola', 'Dark/Dark'),
+    ('Persian', 1, 'Alola', 'Dark/Dark'), ('Geodude', 1, 'Alola', 'Rock/Electric'),
+    ('Graveler', 1, 'Alola', 'Rock/Electric'), ('Golem', 1, 'Alola', 'Rock/Electric'),
+    ('Grimer', 1, 'Alola', 'Poison/Dark'), ('Muk', 1, 'Alola', 'Poison/Dark'),
+    ('Exeggutor', 1, 'Alola', 'Grass/Dragon'), ('Marowak', 1, 'Alola', 'Fire/Ghost'),
+    ('Meowth', 2, 'Galar', 'Steel/Steel'), ('Ponyta', 1, 'Galar', 'Psychic/Psychic'),
+    ('Rapidash', 1, 'Galar', 'Psychic/Fairy'), ('Slowpoke', 1, 'Galar', 'Psychic/Psychic'),
+    ('Slowbro', 1, 'Galar', 'Poison/Psychic'), ('Slowking', 1, 'Galar', 'Poison/Psychic'),
+    ("Farfetch'd", 1, 'Galar', 'Fighting/Fighting'), ('Weezing', 1, 'Galar', 'Poison/Fairy'),
+    ('Mr. Mime', 1, 'Galar', 'Ice/Psychic'), ('Articuno', 1, 'Galar', 'Psychic/Flying'),
+    ('Zapdos', 1, 'Galar', 'Fighting/Flying'), ('Moltres', 1, 'Galar', 'Dark/Flying'),
+    ('Corsola', 1, 'Galar', 'Ghost/Ghost'), ('Zigzagoon', 1, 'Galar', 'Dark/Normal'),
+    ('Linoone', 1, 'Galar', 'Dark/Normal'), ('Darumaka', 1, 'Galar', 'Ice/Ice'),
+    ('Darmanitan', 2, 'Galar', 'Ice/Ice'), ('Yamask', 1, 'Galar', 'Ground/Ghost'),
+    ('Stunfisk', 1, 'Galar', 'Ground/Steel'),
+    ('Growlithe', 1, 'Hisui', 'Fire/Rock'), ('Arcanine', 1, 'Hisui', 'Fire/Rock'),
+    ('Voltorb', 1, 'Hisui', 'Electric/Grass'), ('Electrode', 1, 'Hisui', 'Electric/Grass'),
+    ('Typhlosion', 1, 'Hisui', 'Fire/Ghost'), ('Qwilfish', 1, 'Hisui', 'Dark/Poison'),
+    ('Sneasel', 1, 'Hisui', 'Fighting/Poison'), ('Samurott', 1, 'Hisui', 'Water/Dark'),
+    ('Lilligant', 1, 'Hisui', 'Grass/Fighting'), ('Zorua', 1, 'Hisui', 'Normal/Ghost'),
+    ('Zoroark', 1, 'Hisui', 'Normal/Ghost'), ('Braviary', 1, 'Hisui', 'Psychic/Flying'),
+    ('Sliggoo', 1, 'Hisui', 'Steel/Dragon'), ('Goodra', 1, 'Hisui', 'Steel/Dragon'),
+    ('Avalugg', 1, 'Hisui', 'Ice/Rock'), ('Decidueye', 1, 'Hisui', 'Grass/Fighting'),
+    ('Wooper', 1, 'Paldea', 'Poison/Ground'), ('Tauros', 1, 'Paldea', 'Fighting/Fighting'),
+    ('Tauros', 2, 'Paldea', 'Fighting/Fire'), ('Tauros', 3, 'Paldea', 'Fighting/Water'),
+]]
+FORM_SHIFT = 11                # encounter/trainer value = species | form << 11

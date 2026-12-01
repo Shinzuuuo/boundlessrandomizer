@@ -1,7 +1,8 @@
 """Randomizer settings and the shareable settings code.
 
-Code format:  <Grad>-L<0|1|2>-S<0|1>W<0|1>T<0|1>[R1]-<Seed>
-Example:      M-L0-S1W1T1-20261129      (L: 0 aus, 1 an, 2 selten; R1 = Sonderbonbons im Pokémarkt)
+Code format:  <Grad>-L<0|1|2>-S<0|1>W<0|1>T<0|1>[F1][R1]-<Seed>
+Example:      M-L0-S1W1T1-20261129      (L: 0 aus, 1 an, 2 selten; F1 = Regionalformen;
+                                          R1 = Sonderbonbons im Pokémarkt)
 """
 import random
 import re
@@ -18,7 +19,7 @@ LETTER_GRADE = {v: k for k, v in GRADE_LETTER.items()}
 GRADE_LABEL = {'leicht': 'Leicht', 'mittel': 'Mittel', 'schwer': 'Schwer'}
 
 MAX_SEED = 2 ** 31 - 1
-_CODE_RE = re.compile(r'^([LMS])-L([012])-S([01])W([01])T([01])(?:R([01]))?-(\d{1,10})$')
+_CODE_RE = re.compile(r'^([LMS])-L([012])-S([01])W([01])T([01])(?:F([01]))?(?:R([01]))?-(\d{1,10})$')
 
 
 class SettingsError(ValueError):
@@ -35,6 +36,7 @@ class Settings:
     seed: int = 0
     rare_candy: bool = False
     rare_legendaries: bool = False      # "selten": only a few legendaries on rare wild slots
+    regional_forms: bool = False        # Alola/Galar/Hisui/Paldea forms in the pool
 
     @property
     def legendary_mode(self):
@@ -57,16 +59,17 @@ class Settings:
         leg = '2' if self.rare_legendaries else b(self.legendaries)
         return (f"{GRADE_LETTER[self.grade]}-L{leg}-"
                 f"S{b(self.starters)}W{b(self.wild)}T{b(self.trainers)}"
-                f"{'R1' if self.rare_candy else ''}-{self.seed}")
+                f"{'F1' if self.regional_forms else ''}{'R1' if self.rare_candy else ''}-{self.seed}")
 
     @classmethod
     def from_code(cls, code):
         m = _CODE_RE.match(code.strip().upper())
         if not m:
             raise SettingsError("Ungültiger Settings-Code (Beispiel: M-L0-S1W1T1-20261129).")
-        g, leg, s, w, t, r, seed = m.groups()
+        g, leg, s, w, t, f, r, seed = m.groups()
         return cls(grade=LETTER_GRADE[g], legendaries=leg == '1', rare_legendaries=leg == '2', starters=s == '1',
-                   wild=w == '1', trainers=t == '1', seed=int(seed), rare_candy=r == '1')
+                   wild=w == '1', trainers=t == '1', seed=int(seed), rare_candy=r == '1',
+                   regional_forms=f == '1')
 
 
 def random_seed():

@@ -155,3 +155,27 @@ def test_rare_slots():
     assert [is_rare_slot(j) for j in range(36, 41)] == [False] * 3 + [True] * 2  # surf 4/1 %
     assert is_rare_slot(23) and not is_rare_slot(24) and is_rare_slot(55)
 
+
+
+# ---------------------------------------------------------------- regional forms
+def test_regional_forms_code():
+    s = Settings(regional_forms=True, seed=8)
+    assert s.code() == 'L-L0-S1W1T1F1-8'
+    assert Settings.from_code(s.code()) == s
+    assert Settings.from_code('L-L0-S1W1T1F1R1-8').rare_candy
+    assert not Settings.from_code('L-L0-S1W1T1-8').regional_forms
+
+
+def test_regional_form_table():
+    from bb2rando import data
+    keys = {(n, f) for n, f, _, _ in data.REGIONAL_FORMS}
+    assert len(keys) == len(data.REGIONAL_FORMS) == 57
+    assert {r for _, _, r, _ in data.REGIONAL_FORMS} == {'Alola', 'Galar', 'Hisui', 'Paldea'}
+    assert all(len(t) == 2 for *_, t in data.REGIONAL_FORMS)
+
+
+def test_form_view_falls_back_to_base():
+    from bb2rando.randomizer import FormView
+    personal = [b'base%d' % i for i in range(10)] + [b'form']
+    v = FormView(personal, {3 | 1 << 11: 10})
+    assert v[3] == b'base3' and v[3 | 1 << 11] == b'form' and v[5 | 2 << 11] == b'base5'
