@@ -7,7 +7,7 @@ nicht klar – dieses Tool ist genau auf den Hack zugeschnitten.
 ## Download & Start
 
 1. Unter **Releases** die Datei für dein System herunterladen
-   (`BB2-Randomizer-Windows.exe`, `…-macOS` oder `…-Linux`). Nichts installieren nötig.
+   (`BB2-Randomizer-Windows.exe` oder `…-Linux`). Nichts installieren nötig.
 2. Starten → Fenster öffnet sich.
    *Windows kann beim ersten Start „Der Computer wurde geschützt“ anzeigen
    (unsigniertes Programm) → „Weitere Informationen“ → „Trotzdem ausführen“.*
@@ -59,5 +59,5 @@ Der Hack nutzt die normalen Black-2-Datenformate, nur mit erweiterter Pokémon-T
 python -m pytest -q
 ```
 
-Ein Push auf einen Tag `v*` baut über GitHub Actions die Programme für Windows/macOS/Linux
+Ein Push auf einen Tag `v*` baut über GitHub Actions die Programme für Windows/Linux
 und hängt sie an das Release.

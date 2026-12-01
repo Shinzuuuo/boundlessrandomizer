@@ -31,9 +31,6 @@ jobs:
           - os: windows-latest
             name: BB2-Randomizer-Windows
             ext: .exe
-          - os: macos-latest
-            name: BB2-Randomizer-macOS
-            ext: ''
           - os: ubuntu-latest
             name: BB2-Randomizer-Linux
             ext: ''
