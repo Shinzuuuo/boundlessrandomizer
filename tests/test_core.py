@@ -173,3 +173,10 @@ def test_choose_moves_uses_tms_with_level_cap():
     assert 2 not in low and 3 not in low and 4 in low          # Lv5: no 100/60-power TMs, status ok
     high = choose_moves(learnset, 40, (0, 0), movedata, names, tm_moves=[2, 3, 4])
     assert 2 in high                                            # Lv40: Earthquake allowed
+
+
+def test_at_most_one_tm_move():
+    movedata = [_move(0, 0, 0), _move(0, 1, 40)] + [_move(t, 2, 90) for t in range(2, 8)]
+    names = ['-', 'Tackle'] + [f'TM{i}' for i in range(6)]
+    moves = choose_moves([(1, 1)], 60, (0, 0), movedata, names, tm_moves=list(range(2, 8)), stats=(50, 100))
+    assert sum(1 for m in moves if m >= 2) == 1 and 1 in moves
