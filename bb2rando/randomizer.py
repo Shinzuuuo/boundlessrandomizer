@@ -82,54 +82,22 @@ def move_score(m, ptypes):
     return power * acc / 100 * (1.5 if mtype in ptypes else 1.0)
 
 
-def tm_power_cap(level):
-    """Strongest TM move a trainer Pokémon may get at this level (no Lv5 Earthquake)."""
-    return 40 + 2 * level
-
-
-def choose_moves(learnset, level, ptypes, movedata, movenames, tm_moves=(), stats=None):
-    """Up to 3 strong damaging moves (type variety) + 1 status move.
-
-    Candidates: level-up moves up to `level`. In TM mode (`stats` = (atk, spa) given)
-    also compatible TM moves - damaging ones only up to tm_power_cap(level) - and
-    damaging moves are weighted by the matching attack stat.
-    """
-    tm_mode = stats is not None
-    avail, from_tm = [], set()
+def choose_moves(learnset, level, ptypes, movedata, movenames):
+    """Up to 3 strong damaging moves (type variety) + 1 status move from the level-up learnset."""
+    avail = []
     for mv, lv in learnset:
         if lv <= level and mv not in avail and mv < len(movedata) and movenames[mv] not in data.BAD_MOVES:
             avail.append(mv)
-    for mv in tm_moves:
-        if mv in avail or not 0 < mv < len(movedata) or movenames[mv] in data.BAD_MOVES \
-                or movenames[mv] in data.BAD_TM_MOVES:
-            continue
-        if movedata[mv][2] != 0 and movedata[mv][3] > tm_power_cap(level):
-            continue
-        avail.append(mv)
-        from_tm.add(mv)
     if not avail:
         avail = [learnset[0][0]] if learnset else [33]   # Tackle
 
-    def score(mv):
-        sc = move_score(movedata[mv], ptypes)
-        if tm_mode and sc > 0:
-            atk, spa = stats
-            best = max(atk, spa, 1)
-            sc *= (atk if movedata[mv][2] == 1 else spa) / best
-        return sc
-
+    score = lambda mv: move_score(movedata[mv], ptypes)
     damaging = sorted([m for m in avail if score(m) > 0], key=score, reverse=True)
     top = score(damaging[0]) if damaging else 0
     if damaging:                                       # drop weak leftovers (e.g. Water Gun at Lv50)
         strong = [m for m in damaging if score(m) >= top * 0.5]
         damaging = strong + [m for m in damaging if m not in strong]
     status = [m for m in avail if score(m) < 0]
-    if tm_mode:
-        # keep the level-up status moves; without any, take the best useful status TM
-        learned = [m for m in status if m not in from_tm]
-        preferred = [m for name in data.GOOD_TM_STATUS for m in status
-                     if m in from_tm and movenames[m] == name]
-        status = learned or preferred[:1]
 
     chosen, types_seen = [], set()
     for m in damaging:
@@ -186,13 +154,6 @@ class Randomizer:
         self.learnsets = [parse_learnset(b) for b in rom.narc(data.LEARNSETS).all()]
         self.movedata = rom.narc(data.MOVES).all()
         self.pool = species_pool(self.names, self.personal, self.s.legendaries)
-        self.tm_table = []
-        if self.s.tm_moves:
-            arm9, ram = rom.read_arm9()
-            o = data.TM_TABLE_RAM - ram
-            table = list(struct.unpack_from(f'<{data.TM_COUNT}H', arm9, o)) if 0 <= o < len(arm9) else []
-            if table and all(0 < m < len(self.movedata) for m in table):
-                self.tm_table = table
 
     def run(self):
         s = self.s
@@ -209,8 +170,6 @@ class Randomizer:
             f"Starter: {'ON' if s.starters else 'OFF'} | Wilde Pokémon: {'ON' if s.wild else 'OFF'}"
             f" | Trainer: {'ON' if s.trainers else 'OFF'}",
             f"Sonderbonbons im Pokémarkt (10 ₽): {'ON' if s.rare_candy else 'OFF'}",
-            f"Trainer mit TM-Attacken: {'ON' if s.tm_moves else 'OFF'}"
-            + ("" if not s.tm_moves or self.tm_table else " (TM-Tabelle nicht gefunden – nur Level-up-Attacken)"),
             f"Pokémon-Pool: {len(self.pool)}",
             "Level bleiben unverändert.",
             "",
@@ -344,12 +303,9 @@ class Randomizer:
                 struct.pack_into('<HH', blob, o + 4, new, 0)
                 if flags & 1:
                     mo = o + 8 + (2 if flags & 2 else 0)
-                    tms = [m for i, m in enumerate(self.tm_table)
-                           if self.personal[new][data.TM_BITS_OFFSET + i // 8] >> (i % 8) & 1]
                     mv = choose_moves(self.learnsets[new], lv,
                                       (self.personal[new][6], self.personal[new][7]),
-                                      self.movedata, self.movenames, tms,
-                                      stats=(self.personal[new][1], self.personal[new][4]) if self.s.tm_moves else None)
+                                      self.movedata, self.movenames)
                     struct.pack_into('<4H', blob, mo, *mv)
                 team.append(f"{self.names[new]} Lv{lv}")
             tp.put(i, bytes(blob))
