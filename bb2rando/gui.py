@@ -29,13 +29,14 @@ class App(ttk.Frame):
         self.wild = tk.BooleanVar(value=True)
         self.trainers = tk.BooleanVar(value=True)
         self.rare_candy = tk.BooleanVar(value=False)
+        self.tm_moves = tk.BooleanVar(value=False)
         self.seed = tk.StringVar(value=str(random_seed()))
         self.code = tk.StringVar()
         self.status = tk.StringVar(value="ROM auswählen, Optionen setzen, „Randomisieren“ klicken.")
 
         self._build()
         for v in (self.grade, self.legendaries, self.starters, self.wild, self.trainers, self.rare_candy,
-                  self.seed):
+                  self.tm_moves, self.seed):
             v.trace_add('write', lambda *_: self._update_code())
         self._update_code()
 
@@ -71,8 +72,10 @@ class App(ttk.Frame):
         ttk.Checkbutton(opt, text="Starter randomisieren", variable=self.starters).grid(row=1, column=0, sticky='w')
         ttk.Checkbutton(opt, text="Wilde Pokémon randomisieren", variable=self.wild).grid(row=2, column=0, sticky='w')
         ttk.Checkbutton(opt, text="Trainer randomisieren", variable=self.trainers).grid(row=3, column=0, sticky='w')
+        ttk.Checkbutton(opt, text="Trainer bekommen auch TM-Attacken", variable=self.tm_moves).grid(
+            row=4, column=0, sticky='w', padx=(20, 0))
         ttk.Checkbutton(opt, text="Sonderbonbons im Pokémarkt (10 ₽)", variable=self.rare_candy).grid(
-            row=4, column=0, sticky='w')
+            row=5, column=0, sticky='w')
         row += 1
 
         seed_box = ttk.LabelFrame(self, text="Seed & Settings-Code", padding=8)
@@ -110,7 +113,7 @@ class App(ttk.Frame):
                         rare_legendaries=self.legendaries.get() == 'selten',
                         starters=self.starters.get(), wild=self.wild.get(),
                         trainers=self.trainers.get(), seed=int(seed_txt),
-                        rare_candy=self.rare_candy.get())
+                        rare_candy=self.rare_candy.get(), tm_moves=self.tm_moves.get())
 
     def _update_code(self):
         try:
@@ -130,6 +133,7 @@ class App(ttk.Frame):
         self.wild.set(s.wild)
         self.trainers.set(s.trainers)
         self.rare_candy.set(s.rare_candy)
+        self.tm_moves.set(s.tm_moves)
         self.seed.set(str(s.seed))
         self.status.set("Settings-Code übernommen.")
 

@@ -57,3 +57,21 @@ RARE_CANDY_PRICE = 1           # stored as price / 10  ->  10 Poké Dollar
 
 # "Legendäre: selten" - chance per encounter area to place one legendary on a rare slot
 RARE_LEGENDARY_CHANCE = 0.12
+
+# TM/HM move table in arm9 (TM01-92, HM01-06, TM93-95). Compatibility bits in
+# personal data at 0x28 use the same order. The hack's extra TM96-119 / HM07 use
+# a different mechanism and are not used.
+TM_TABLE_RAM = 0x02090C84
+TM_COUNT = 101
+TM_BITS_OFFSET = 0x28
+
+# TM moves trainers should not get (recharge/charge turns, situational or variable power)
+BAD_TM_MOVES = frozenset({"Hyper Beam", "Giga Impact", "SolarBeam", "Focus Punch", "Dream Eater",
+                          "Fling", "Frustration", "Return", "Natural Gift", "Secret Power",
+                          "Trick Room", "Telekinesis", "Ally Switch", "Captivate", "Snatch",
+                          "Embargo", "Round", "Echoed Voice", "Retaliate", "Smack Down",
+                          "Hidden Power", "Fly", "Dig", "Dive", "Cut"})
+# Status TMs worth giving when the Pokémon learns no status move by level-up (in this order)
+GOOD_TM_STATUS = ("Will-O-Wisp", "Thunder Wave", "Toxic", "Calm Mind", "Bulk Up", "Swords Dance",
+                  "Dragon Dance", "Stealth Rock", "Roost", "Light Screen", "Reflect", "Taunt",
+                  "Protect", "Substitute")

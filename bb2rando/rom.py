@@ -99,6 +99,16 @@ class Rom:
         with open(path, 'wb') as f:
             f.write(self.data)
 
+    # ---- arm9 ---------------------------------------------------------------
+    def read_arm9(self):
+        """Return (decompressed arm9 code, RAM address it is loaded to)."""
+        off, _entry, ram, size = struct.unpack_from('<IIII', self.data, 0x20)
+        raw = bytes(self.data[off:off + size])
+        footer = struct.unpack_from('<I', raw, len(raw) - 8)[0]
+        if footer >> 24 in (8, 12, 16) and footer & 0xFFFFFF <= len(raw):
+            return blz_decompress(raw), ram
+        return raw, ram
+
     # ---- overlays ---------------------------------------------------------
     def overlay_entry(self, overlay_id):
         tbl_off, tbl_size = struct.unpack_from('<II', self.data, 0x50)
@@ -193,3 +203,36 @@ def build_narc(members, btnf, pad=b'\xff'):
     gmif = b'GMIF' + struct.pack('<I', 8 + len(data)) + bytes(data)
     body = btaf + btnf + gmif
     return b'NARC' + struct.pack('<HHIHH', 0xFFFE, 0x0100, 16 + len(body), 16, 3) + body
+
+
+def blz_decompress(data):
+    """Backwards-LZ (DS code) decompression; tolerant of the hack's non-standard padding."""
+    data = bytearray(data)
+    hdr, extra = struct.unpack_from('<II', data, len(data) - 8)
+    clen, hlen = hdr & 0xFFFFFF, hdr >> 24
+    start = len(data) - clen
+    src = data[start:len(data) - hlen]
+    out = bytearray(len(data) + extra)
+    out[:start] = data[:start]
+    o, i = len(out), len(src)
+    while o > start and i > 0:
+        i -= 1
+        flags = src[i]
+        for _ in range(8):
+            if o <= start or i <= 0:
+                break
+            if flags & 0x80:
+                i -= 2
+                v = src[i + 1] << 8 | src[i]
+                n, disp = (v >> 12) + 3, (v & 0xFFF) + 3
+                for _ in range(n):
+                    o -= 1
+                    out[o] = out[o + disp]
+                    if o <= start:
+                        break
+            else:
+                i -= 1
+                o -= 1
+                out[o] = src[i]
+            flags = (flags << 1) & 0xFF
+    return bytes(out)

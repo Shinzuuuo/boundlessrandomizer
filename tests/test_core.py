@@ -155,3 +155,21 @@ def test_rare_slots():
     assert [is_rare_slot(j) for j in range(36, 41)] == [False] * 3 + [True] * 2  # surf 4/1 %
     assert is_rare_slot(23) and not is_rare_slot(24) and is_rare_slot(55)
 
+
+
+# ---------------------------------------------------------------- TM moves for trainers
+def test_tm_moves_code():
+    s = Settings(tm_moves=True, rare_candy=True, seed=4)
+    assert s.code() == 'L-L0-S1W1T1A1R1-4'
+    assert Settings.from_code(s.code()) == s
+    assert not Settings.from_code('L-L0-S1W1T1-4').tm_moves
+
+
+def test_choose_moves_uses_tms_with_level_cap():
+    movedata = [_move(0, 0, 0), _move(0, 1, 40), _move(4, 1, 100), _move(4, 1, 60), _move(0, 0, 0)]
+    names = ['-', 'Tackle', 'Earthquake', 'Bulldoze', 'Toxic']
+    learnset = [(1, 1)]
+    low = choose_moves(learnset, 5, (0, 0), movedata, names, tm_moves=[2, 3, 4])
+    assert 2 not in low and 3 not in low and 4 in low          # Lv5: no 100/60-power TMs, status ok
+    high = choose_moves(learnset, 40, (0, 0), movedata, names, tm_moves=[2, 3, 4])
+    assert 2 in high                                            # Lv40: Earthquake allowed
